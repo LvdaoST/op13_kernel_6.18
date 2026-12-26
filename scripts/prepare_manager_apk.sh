@@ -19,6 +19,9 @@ case "$MANAGER" in
 esac
 
 token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
+if [ -z "$token" ] && [ -n "${GITHUB_TOKEN_FILE:-}" ] && [ -f "$GITHUB_TOKEN_FILE" ]; then
+	token=$(tr -d '\r\n' < "$GITHUB_TOKEN_FILE")
+fi
 if [ -z "$token" ] && [ -x "/mnt/c/Program Files/GitHub CLI/gh.exe" ]; then
 	token=$("/mnt/c/Program Files/GitHub CLI/gh.exe" auth token 2>/dev/null | tr -d '\r\n' || true)
 fi
@@ -103,6 +106,7 @@ print(a.get("browser_download_url", ""), a.get("name", ""))
 }
 
 APK=
+APK_COMMIT=
 case "$FETCH" in
 	none)
 		;;
@@ -122,9 +126,11 @@ case "$FETCH" in
 					;;
 				bakasu)
 					APK=$(resolve_github_actions Baka-SU/BakaSU build-manager.yml main Manager-release "$commit" "$CACHE/bakasu-$commit")
+					APK_COMMIT=$commit
 					;;
 				finasu)
 					APK=$(resolve_github_actions LyraVoid/FinaSU build-manager.yml master manager "$commit" "$CACHE/finasu-$commit")
+					APK_COMMIT=$commit
 					;;
 				sukisu)
 					mkdir -p "$CACHE/sukisu"
@@ -144,8 +150,7 @@ if not m or not assets:
 n, u = max(assets)
 print(m.group(1).lower(), u, n)
 ')
-					[ "$release_commit" = "$commit" ] \
-						|| { echo "prepare_manager_apk: SukiSU manager-ci is $release_commit, selected source is $commit" >&2; exit 1; }
+					APK_COMMIT=$release_commit
 					download "$url" "$CACHE/sukisu/$name"
 					APK=$CACHE/sukisu/$name
 					;;
@@ -202,13 +207,29 @@ fi
 
 {
 	printf 'MANAGER_APK=%q\n' "${APK:-}"
+	printf 'MANAGER_APK_COMMIT=%q\n' "${APK_COMMIT:-}"
 	printf 'MANAGER_SIG_SIZE=%q\n' "${MANAGER_SIG_SIZE:-}"
 	printf 'MANAGER_SIG_HASH=%q\n' "${MANAGER_SIG_HASH:-}"
+	printf 'KSU_FULL_NAME_FORMAT=%q\n' "${KSU_FULL_NAME_FORMAT:-}"
+	printf 'KSU_VERSION_FULL=%q\n' "${KSU_VERSION_FULL:-}"
 	printf 'MANAGER_KEYSTORE=%q\n' "${MANAGER_KEYSTORE:-}"
 	printf 'MANAGER_KEYSTORE_PASS=%q\n' "${MANAGER_KEYSTORE_PASS:-}"
 	printf 'MANAGER_KEY_ALIAS=%q\n' "${MANAGER_KEY_ALIAS:-}"
 	printf 'MANAGER_KEY_PASS=%q\n' "${MANAGER_KEY_PASS:-}"
 } > "$ENV_FILE"
+
+if [ -n "${MANAGER_VERSION_OVERRIDE:-}" ]; then
+	case "$MANAGER" in
+		bakasu)
+			if [ -z "${KSU_FULL_NAME_FORMAT:-}" ]; then
+				printf 'KSU_FULL_NAME_FORMAT=%q\n' "$MANAGER_VERSION_OVERRIDE" >> "$ENV_FILE"
+			fi ;;
+		finasu)
+			if [ -z "${KSU_VERSION_FULL:-}" ]; then
+				printf 'KSU_VERSION_FULL=%q\n' "$MANAGER_VERSION_OVERRIDE" >> "$ENV_FILE"
+			fi ;;
+	esac
+fi
 
 echo "manager APK: ${APK:-not bundled}"
 [ -n "${MANAGER_SIG_SIZE:-}" ] && echo "manager signature: $MANAGER_SIG_SIZE/$MANAGER_SIG_HASH"

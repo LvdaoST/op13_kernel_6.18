@@ -1070,11 +1070,18 @@ case "$MANAGER" in
 esac
 KSU_SRC=$ROOT/src/$KSU_ROOT/kernel
 [ -f "$KSU_SRC/Kbuild" ] || [ -f "$KSU_SRC/Makefile" ] \
-	|| { echo "KernelSU: $KSU_SRC missing (scripts/fetch_manager.sh)"; exit 1; }
+	|| { echo "KernelSU: $KSU_SRC missing Kbuild/Makefile (scripts/fetch_manager.sh)"; exit 1; }
 rm -rf "$C/drivers/kernelsu"
 ln -s "../../$KSU_ROOT/kernel" "$C/drivers/kernelsu"
-[ -f "$C/drivers/kernelsu/Kbuild" ] || [ -f "$C/drivers/kernelsu/Makefile" ] \
+{ [ -f "$C/drivers/kernelsu/Kbuild" ] || [ -f "$C/drivers/kernelsu/Makefile" ]; } \
 	|| { echo "KernelSU: drivers/kernelsu link broken"; exit 1; }
+if [ "$MANAGER" = sukisu ] && [ -f "$C/drivers/kernelsu/Makefile" ]; then
+	sed -i 's/^CFLAGS_ksu.o += -g0 /CFLAGS_ksu.o += /' "$C/drivers/kernelsu/Makefile"
+fi
+# SukiSU unity build leaves duplicate BTF type names from ksu.o; do not let --fatal_warnings fail the build.
+if [ "$MANAGER" = sukisu ] && [ -f "$C/scripts/Makefile.btf" ]; then
+	sed -i '/^resolve-btfids-flags-\$(CONFIG_WERROR) += --fatal_warnings$/d' "$C/scripts/Makefile.btf"
+fi
 grep -q 'kernelsu/' "$C/drivers/Makefile" || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> "$C/drivers/Makefile"
 grep -q 'source "drivers/kernelsu/Kconfig"' "$C/drivers/Kconfig" \
 	|| sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"' "$C/drivers/Kconfig"

@@ -106,6 +106,7 @@ tar --exclude='.git' --exclude='*.o' --exclude='*.ko' --exclude='*.a' \
 	printf 'profile=%s\n' "$PROFILE"
 	printf 'manager=%s\n' "$MANAGER"
 	printf 'manager_commit=%s\n' "$(awk -F '\t' -v id="$MANAGER" '$1 == id { print $3 }' locks/managers.lock)"
+	printf 'manager_apk_commit=%s\n' "${MANAGER_APK_COMMIT:-}"
 	printf 'manager_apk=%s\n' "${APK_NAME:-not_bundled}"
 	printf 'manager_signature_size=%s\n' "${MANAGER_SIG_SIZE:-}"
 	printf 'manager_signature_hash=%s\n' "${MANAGER_SIG_HASH:-}"

@@ -11,19 +11,15 @@ if [ "$MANAGER" != official ]; then
 	[ -n "${MANAGER_SIG_SIZE2:-}" ] && KMAKE+=(KSU_EXPECTED_SIZE2="$MANAGER_SIG_SIZE2")
 	[ -n "${MANAGER_SIG_HASH2:-}" ] && KMAKE+=(KSU_EXPECTED_HASH2="$MANAGER_SIG_HASH2")
 fi
-[ "$MANAGER" = finasu ] && KMAKE+=(KSU_REQUIRE_PREINIT=1)
 [ -n "${KSU_VERSION_FULL:-}" ] && KMAKE+=(KSU_VERSION_FULL="$KSU_VERSION_FULL")
-[ -n "${KSU_VERSION_OVERRIDE:-}" ] && KMAKE+=(KSU_VERSION="$KSU_VERSION_OVERRIDE")
-prep_sig=$(
-	printf 'manager=%s perf=%s logger=%s memcomp=%s hmbird=%s kpm=%s bbg=%s susfs=%s rekernel=%s unicode=%s ccm=%s netfilter=%s droid=%s\n' \
-		"$MANAGER" "${OP13_PERF:-1}" "${OP13_LOGGER:-0}" "${OP13_MEMCOMP:-0}" \
-		"${FEAT_SCHED_HMBIRD:-1}" "${KPM_MODE:-N/A}" "${FEAT_BBG:-0}" "${FEAT_SUSFS:-0}" \
-		"${FEAT_REKERNEL:-0}" "${FEAT_UNICODE_BYPASS:-0}" "${FEAT_CCM:-1}" \
-		"${FEAT_NETFILTER:-1}" "${FEAT_DROID_SPACES:-1}" | sha256sum | cut -d' ' -f1
-)
+[ -n "${KSU_FULL_NAME_FORMAT:-}" ] && KMAKE+=(KSU_FULL_NAME_FORMAT="$KSU_FULL_NAME_FORMAT")
+[ -n "${KSU_VERSION_OVERRIDE:-}" ] && KMAKE+=(KSU_VERSION_OVERRIDE="$KSU_VERSION_OVERRIDE")
+[ "$MANAGER" = finasu ] && KMAKE+=(KSU_REQUIRE_PREINIT=1)
 STAMP=$ROOT/out/.ksu-manager
+PREP_CODE_HASH=$(cat "$ROOT/tools/prep_common.sh" "$ROOT/tools/config_gki.sh" "$ROOT/scripts/build_gki.sh" | sha256sum | cut -d' ' -f1)
+PREP_SIGNATURE="$MANAGER|code=$PREP_CODE_HASH|perf=${OP13_PERF:-1}|logger=${OP13_LOGGER:-0}|memcomp=${OP13_MEMCOMP:-0}|kpm=${KPM_MODE:-N/A}|bbg=${FEAT_BBG:-0}|nf=${FEAT_NETFILTER:-0}|ccm=${FEAT_CCM:-0}|unicode=${FEAT_UNICODE_BYPASS:-0}|hmbird=${FEAT_SCHED_HMBIRD:-0}|droid=${FEAT_DROID_SPACES:-0}|susfs=${FEAT_SUSFS:-0}|susfs_src=${SUSFS_SOURCE:-}|rekernel=${FEAT_REKERNEL:-0}|lz4kd=${FEAT_ZRAM_LZ4KD:-0}|lz4k=${FEAT_ZRAM_LZ4K:-0}|lz4k_oplus=${FEAT_ZRAM_LZ4K_OPLUS:-0}|zram_size=${ZRAM_SIZE:-}"
 PREPARED=0
-if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$prep_sig" ] \
+if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$PREP_SIGNATURE" ] \
 	&& [ -e "$C/fs/nomount" ] && [ -L "$C/drivers/kernelsu" ]; then
 	PREPARED=1
 fi
@@ -37,7 +33,7 @@ fi
 if [ "$PREPARED" = 0 ]; then
 	bash "$ROOT/tools/prep_common.sh"
 	mkdir -p "$ROOT/out"
-	printf '%s\n' "$prep_sig" > "$STAMP"
+	printf '%s\n' "$PREP_SIGNATURE" > "$STAMP"
 fi
 . "$ROOT/scripts/features_618.sh"
 features_status
