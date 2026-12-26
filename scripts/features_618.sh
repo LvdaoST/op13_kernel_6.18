@@ -167,6 +167,8 @@ features_apply_config() {
 	if [ "$FEAT_BBG" = "1" ]; then
 		$sc -e BBG -d BBG_BLOCK_BOOT -d BBG_BLOCK_RECOVERY \
 			--set-str LSM "landlock,lockdown,yama,loadpin,safesetid,selinux,smack,tomoyo,apparmor,bpf,baseband_guard"
+	else
+		$sc -d BBG
 	fi
 	if [ "$FEAT_UNICODE_BYPASS" = "1" ]; then
 		$sc -e UNICODE -d UNICODE_NORMALIZATION_SELFTEST
