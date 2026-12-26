@@ -8,6 +8,13 @@ export PATH=/root/host-tools/bin:/usr/lib/llvm-22/bin:$PATH
 export LIBCLANG_PATH=${LIBCLANG_PATH:-/usr/lib/llvm-22/lib}
 export CCACHE_DIR=${CCACHE_DIR:-$ROOT/.ccache}
 export JOBS=${JOBS:-8}
+export FEAT_ZRAM_LZ4KD=${FEAT_ZRAM_LZ4KD:-0}
+export FEAT_ZRAM_LZ4K=${FEAT_ZRAM_LZ4K:-0}
+export FEAT_ZRAM_LZ4K_OPLUS=${FEAT_ZRAM_LZ4K_OPLUS:-0}
+export ZRAM_DEF_COMP=${ZRAM_DEF_COMP:-}
+export ZRAM_SIZE=${ZRAM_SIZE:-9126805504}
+export KPM_MODE=${KPM_MODE:-N/A}
+export KPN_TOOLS_DIR=${KPN_TOOLS_DIR:-}
 
 PROFILE=${OP13_PROFILE:-upstream}
 STAMP=${OP13_BUILD_STAMP:-$(date +%Y%m%d-%H%M)}

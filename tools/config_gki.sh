@@ -71,6 +71,7 @@ fi
 PERF_SW=
 [ "$PERF" = 1 ] && PERF_SW=$(grep -vE '^[[:space:]]*(#|$)' "$PCONF" | tr '\n' ' ')
 [ -n "$PERF_SW" ] && $C/scripts/config --file "$O/.config" $PERF_SW
+bash "$ROOT/scripts/memory_features.sh" config "$O/.config"
 $M olddefconfig >> "$O/../gki-config.log" 2>&1
 CHECK="MEMCG_V1 RUST ASHMEM GENDWARFKSYMS DEBUG_INFO_DWARF5 DEBUG_INFO_BTF MODULE_ALLOW_BTF_MISMATCH MODULE_SIG_SHA256 CMDLINE_EXTEND KSU NOMOUNT FGETPRIORITY TMPFS_XATTR TMPFS_POSIX_ACL $NF_SW"
 for c in $CHECK; do

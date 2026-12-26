@@ -26,6 +26,35 @@ cp -f out/gki/Module.symvers "$PKG/other/Module.symvers"
 cp -f src/pins.lock "$PKG/other/pins.lock"
 cp -f locks/current.lock "$PKG/other/current.lock"
 cp -f out/local-stage-status.tsv "$PKG/logs/" 2>/dev/null || true
+{
+	printf 'FEAT_ZRAM_LZ4KD=%s\n' "${FEAT_ZRAM_LZ4KD:-0}"
+	printf 'FEAT_ZRAM_LZ4K=%s\n' "${FEAT_ZRAM_LZ4K:-0}"
+	printf 'FEAT_ZRAM_LZ4K_OPLUS=%s\n' "${FEAT_ZRAM_LZ4K_OPLUS:-0}"
+	printf 'ZRAM_DEF_COMP=%s\n' "${ZRAM_DEF_COMP:-}"
+	printf 'ZRAM_SIZE=%s\n' "${ZRAM_SIZE:-9126805504}"
+	printf 'KPM_MODE=%s\n' "${KPM_MODE:-N/A}"
+	printf 'KPN_TOOLS_DIR=%s\n' "${KPN_TOOLS_DIR:-}"
+} > "$PKG/other/memory-features.txt"
+
+if [ "${FEAT_ZRAM_LZ4KD:-0}" = 1 ] || [ "${FEAT_ZRAM_LZ4K:-0}" = 1 ] || [ "${FEAT_ZRAM_LZ4K_OPLUS:-0}" = 1 ]; then
+	algo=${ZRAM_DEF_COMP:-}
+	if [ -z "$algo" ]; then
+		if [ "${FEAT_ZRAM_LZ4KD:-0}" = 1 ]; then
+			algo=lz4kd
+		elif [ "${FEAT_ZRAM_LZ4K_OPLUS:-0}" = 1 ]; then
+			algo=lz4k_oplus
+		else
+			algo=lz4k
+		fi
+	fi
+	ZRAM_MODULE_TOOL=${ZRAM_MODULE_TOOL:-/mnt/d/oneplus13-baka/release/build/make-zram-module.sh}
+	if [ -f "$ZRAM_MODULE_TOOL" ]; then
+		bash "$ZRAM_MODULE_TOOL" "$PKG" "$STAMP" "$algo" "${ZRAM_SIZE:-9126805504}"
+	else
+		echo "package_local: zram module tool not found: $ZRAM_MODULE_TOOL" >&2
+		exit 1
+	fi
+fi
 
 for f in out/*.log out/*.txt; do
 	[ -f "$f" ] && cp -f "$f" "$PKG/logs/"

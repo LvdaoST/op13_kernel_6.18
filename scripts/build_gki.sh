@@ -7,6 +7,7 @@ bash "$ROOT/tools/prep_common.sh"
 . "$ROOT/scripts/features_618.sh"
 features_status
 features_prepare "$C"
+bash "$ROOT/scripts/memory_features.sh" prepare
 bash "$ROOT/tools/config_gki.sh" "$C" "$O"
 start=$(date +%s)
 # KernelSU (drivers/kernelsu, built in) includes SELinux's generated headers

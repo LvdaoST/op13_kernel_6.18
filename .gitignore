@@ -7,6 +7,7 @@
 /dist/
 /.ccache/
 /.features/
+/.patches/
 *.img
 __pycache__/
 /vendor/

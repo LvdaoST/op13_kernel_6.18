@@ -238,6 +238,14 @@ relink() {	# relink <initramfs> <image>
 	# the exports and their CRCs must stay what the modules were built against
 	cmp -s <(awk -F'\t' '$3 == "vmlinux"' "$B/Module.symvers.before" | sort) <(sort "$O/vmlinux.symvers") \
 		|| { echo "build_bootimg: the relinked kernel's exports differ from the modules' build"; exit 1; }
+	case "${KPM_MODE:-N/A}" in
+		KPM|KPN)
+			tmp="$B/Image.kpatch.$$"
+			rm -f "$tmp"
+			bash "$ROOT/scripts/kpatch.sh" "$O/arch/arm64/boot/Image" "$tmp"
+			mv -f "$tmp" "$O/arch/arm64/boot/Image"
+			;;
+	esac
 	python3 "$ROOT/src/mkbootimg/mkbootimg.py" --header_version 4 --kernel "$O/arch/arm64/boot/Image" \
 		--cmdline "$CMDLINE" -o "$2"
 	grep -q '^CONFIG_INITRAMFS_COMPRESSION_ZSTD=y' "$O/.config" \
