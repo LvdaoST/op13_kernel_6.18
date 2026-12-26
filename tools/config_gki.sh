@@ -48,7 +48,9 @@ for c in $GKI_MODS; do args="$args -m $c"; done
 # rule uses it: TTL / hop-limit rewriting (carriers that tell tethered traffic by its TTL), "-m
 # addrtype" (transparent proxies, firewall scripts), IPv6 NAT and MASQUERADE (IPv6 tethering and
 # forwarding; IPv4's is in GKI), ipset with "-m set" (one set instead of thousands of rules)
-NF_SW="IP_NF_TARGET_TTL IP6_NF_TARGET_HL NETFILTER_XT_MATCH_ADDRTYPE IP6_NF_NAT IP6_NF_TARGET_MASQUERADE IP_SET IP_SET_HASH_IP IP_SET_HASH_NET IP_SET_HASH_IPPORT IP_SET_HASH_NETPORT IP_SET_LIST_SET NETFILTER_XT_SET"
+FEAT_NETFILTER=${FEAT_NETFILTER:-1}
+NF_SW=""
+[ "$FEAT_NETFILTER" = "1" ] && NF_SW="IP_NF_TARGET_TTL IP6_NF_TARGET_HL NETFILTER_XT_MATCH_ADDRTYPE IP6_NF_NAT IP6_NF_TARGET_MASQUERADE IP_SET IP_SET_HASH_IP IP_SET_HASH_NET IP_SET_HASH_IPPORT IP_SET_HASH_NETPORT IP_SET_LIST_SET NETFILTER_XT_SET"
 $C/scripts/config --file "$O/.config" $args -d STATIC_USERMODEHELPER \
 	-e DEBUG_INFO_BTF -e MODULE_ALLOW_BTF_MISMATCH -e MEMCG_V1 \
 	-e RUST -e GENDWARFKSYMS -d MODULE_SIG_SHA1 -e MODULE_SIG_SHA256 --set-val LOG_BUF_SHIFT 18 \
@@ -86,6 +88,9 @@ if [ "$PERF" = 1 ]; then
 	done)
 	[ -z "$bad" ] || { echo "config_gki: perf/gki.conf: did not take:"; echo "$bad"; exit 1; }
 fi
+. "$ROOT/scripts/features_618.sh"
+features_apply_config "$C" "$O/.config"
+$M olddefconfig >> "$O/../gki-config.log" 2>&1
 grep -q '^CONFIG_CMDLINE=".*kvm-arm.mode=protected.*bootconfig' "$O/.config" \
 	|| { echo "config_gki: gki_defconfig's command line is gone: $(grep '^CONFIG_CMDLINE=' "$O/.config")"; exit 1; }
 for c in $GKI_MODS; do
