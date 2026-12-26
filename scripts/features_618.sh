@@ -101,7 +101,6 @@ feature_bbg() {
 	rm -rf "$src/Baseband-guard"
 	mkdir -p "$src/Baseband-guard"
 	cp -a "$repo_dir/." "$src/Baseband-guard/"
-	rm -rf "$src/Baseband-guard/.git"
 
 	rm -rf "$src/security/baseband-guard"
 	ln -s ../Baseband-guard "$src/security/baseband-guard"
