@@ -28,9 +28,51 @@ append_once() {
 	printf '\n%s\n%s\n%s\n' "$marker" "$block" "$marker" >> "$file"
 }
 
+remove_once() {
+	local file=$1 marker=$2
+	[ -f "$file" ] || return 0
+	grep -qF "$marker" "$file" || return 0
+	python3 -I - "$file" "$marker" <<'PY'
+import sys
+p, marker = sys.argv[1], sys.argv[2]
+lines = open(p).readlines()
+out = []
+i = 0
+while i < len(lines):
+    if marker in lines[i]:
+        j = i + 1
+        while j < len(lines) and marker not in lines[j]:
+            j += 1
+        if j >= len(lines):
+            raise SystemExit(f"unterminated marker in {p}: {marker}")
+        i = j + 1
+        continue
+    out.append(lines[i])
+    i += 1
+open(p, "w").writelines(out)
+PY
+}
+
+cleanup_zram() {
+	rm -rf "$C/lib/lz4k" "$C/lib/lz4kd" "$C/lib/lz4k_oplus"
+	rm -f "$C/include/linux/lz4k.h" "$C/include/linux/lz4kd.h" \
+		"$C/include/linux/lz4k_oplus.h"
+	rm -f "$C/crypto/lz4k.c" "$C/crypto/lz4kd.c" "$C/crypto/lz4k_oplus.c"
+	rm -f "$ROOT/out/gki/crypto/lz4k.o" "$ROOT/out/gki/crypto/lz4kd.o" \
+		"$ROOT/out/gki/crypto/lz4k_oplus.o"
+	rm -rf "$ROOT/out/gki/lib/lz4k" "$ROOT/out/gki/lib/lz4kd" \
+		"$ROOT/out/gki/lib/lz4k_oplus"
+	remove_once "$C/lib/Makefile" "# LVDAO_ZRAM_LIBS"
+	remove_once "$C/crypto/Makefile" "# LVDAO_ZRAM_CRYPTO"
+	remove_once "$C/crypto/Kconfig" "# LVDAO_ZRAM_KCONFIG"
+}
+
 prepare_zram() {
 	local p
-	any_zram || return 0
+	if ! any_zram; then
+		cleanup_zram
+		return 0
+	fi
 	fetch_patch
 	p=$ROOT/.patches/SukiSU_patch/other/zram
 
@@ -88,7 +130,15 @@ config CRYPTO_LZ4K_OPLUS
 
 prepare_kpatch() {
 	local mode=${KPM_MODE:-N/A}
-	case "$mode" in KPM|KPN) ;; *) return 0 ;; esac
+	case "$mode" in
+		KPM|KPN) ;;
+		*)
+			rm -f "$C/mm/memblock_reserve_shim.c"
+			rm -f "$ROOT/out/gki/mm/memblock_reserve_shim.o"
+			remove_once "$C/mm/Makefile" "# LVDAO_KPATCH_SHIM"
+			return 0
+			;;
+	esac
 	cat > "$C/mm/memblock_reserve_shim.c" <<'EOF'
 // SPDX-License-Identifier: GPL-2.0-only
 #include <linux/module.h>
@@ -119,12 +169,10 @@ case "$cmd" in
 	config)
 		cfg=${2:?memory_features.sh config needs a config path}
 		ops=()
-		[ "${FEAT_ZRAM_LZ4KD:-0}" = 1 ] && ops+=(-e CRYPTO_LZ4KD)
-		[ "${FEAT_ZRAM_LZ4K:-0}" = 1 ] && ops+=(-e CRYPTO_LZ4K)
-		[ "${FEAT_ZRAM_LZ4K_OPLUS:-0}" = 1 ] && ops+=(-e CRYPTO_LZ4K_OPLUS)
-		if [ ${#ops[@]} -gt 0 ]; then
-			"$C/scripts/config" --file "$cfg" "${ops[@]}"
-		fi
+		[ "${FEAT_ZRAM_LZ4KD:-0}" = 1 ] && ops+=(-e CRYPTO_LZ4KD) || ops+=(-d CRYPTO_LZ4KD)
+		[ "${FEAT_ZRAM_LZ4K:-0}" = 1 ] && ops+=(-e CRYPTO_LZ4K) || ops+=(-d CRYPTO_LZ4K)
+		[ "${FEAT_ZRAM_LZ4K_OPLUS:-0}" = 1 ] && ops+=(-e CRYPTO_LZ4K_OPLUS) || ops+=(-d CRYPTO_LZ4K_OPLUS)
+		"$C/scripts/config" --file "$cfg" "${ops[@]}"
 		;;
 	*)
 		echo "usage: memory_features.sh prepare|config <file>" >&2

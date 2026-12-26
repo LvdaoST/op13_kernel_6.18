@@ -73,6 +73,8 @@ Verified:
 - The kernel extracted from `boot-full.img` reports KPN `patched=true`.
 - The original KernelSU ZRAM switch module generator creates a valid module zip for `lz4kd`
   and 8.5 GiB.
+- Toggling all ZRAM features and KPM/KPN from 1 to 0 removes injected source files, headers,
+  Kbuild/Kconfig blocks and stale per-feature object files. Toggling back to 1 restores them.
 
 ## Remaining validation and risks
 
