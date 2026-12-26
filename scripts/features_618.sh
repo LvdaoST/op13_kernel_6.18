@@ -26,7 +26,7 @@ features_status() {
 	echo "  FEAT_DROID_SPACES=1    supported (NTSYNC is in Linux 6.18)"
 	echo "  FEAT_NETFILTER=1       supported (config_gki NF_SW)"
 	echo "  FEAT_CCM=1             supported with OP13_PERF=1 (BBRv3)"
-	echo "  FEAT_SUSFS=1           unavailable: 6.12 patch needs 6.18 port"
+	echo "  FEAT_SUSFS=1           supported (6.12 patch ported to 6.18.70)"
 	echo "  KPM_MODE=KPN|KPM       supported by memory_features.sh"
 }
 
@@ -47,6 +47,15 @@ feature_patch() {
 	fi
 	(cd "$root" && patch -p1 -F 3 --forward < "$patch_file" >/dev/null)
 	echo "$label: applied"
+}
+
+feature_unpatch() {
+	local root=$1 patch_file=$2 label=$3
+	[ -f "$patch_file" ] || return 0
+	if (cd "$root" && patch -p1 -F 3 --forward --dry-run --reverse < "$patch_file" >/dev/null 2>&1); then
+		(cd "$root" && patch -p1 -F 3 --reverse < "$patch_file" >/dev/null)
+		echo "$label: reverted"
+	fi
 }
 
 feature_fetch() {
@@ -128,7 +137,11 @@ features_prepare() {
 	[ -d "$src" ] || features_die "kernel source missing: $src"
 
 	if [ "$FEAT_SUSFS" = "1" ]; then
-		features_die "FEAT_SUSFS is not ported to 6.18 yet"
+		feature_patch "$ROOT/src/KernelSU-LKM" "$ROOT/patches/ksu_susfs_6.18.patch" "KernelSU SUSFS"
+		feature_patch "$src" "$ROOT/patches/susfs_6.18.patch" "SUSFS"
+	else
+		feature_unpatch "$src" "$ROOT/patches/susfs_6.18.patch" "SUSFS"
+		feature_unpatch "$ROOT/src/KernelSU-LKM" "$ROOT/patches/ksu_susfs_6.18.patch" "KernelSU SUSFS"
 	fi
 	if [ "$FEAT_UNICODE_BYPASS" = "1" ]; then
 		feature_patch "$src" "$ROOT/patches/unicode_6.1+.patch" "Unicode bypass"
@@ -157,6 +170,9 @@ features_apply_config() {
 	fi
 	if [ "$FEAT_UNICODE_BYPASS" = "1" ]; then
 		$sc -e UNICODE -d UNICODE_NORMALIZATION_SELFTEST
+	fi
+	if [ "$FEAT_SUSFS" = "1" ]; then
+		$sc -e KSU_SUSFS
 	fi
 	if [ "$FEAT_DROID_SPACES" = "1" ]; then
 		$sc -e NTSYNC -e SYSVIPC -e SYSVIPC_SYSCTL -e POSIX_MQUEUE \
