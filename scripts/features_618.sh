@@ -26,14 +26,14 @@ features_die() {
 feature_patch() {
 	local root=$1 patch_file=$2 label=$3
 	[ -f "$patch_file" ] || features_die "$label: missing patch $patch_file"
-	if git -C "$root" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
+	if (cd "$root" && patch -p1 -F 3 --forward --dry-run --reverse < "$patch_file" >/dev/null 2>&1); then
 		echo "$label: already applied"
 		return 0
 	fi
-	if ! git -C "$root" apply --check "$patch_file" >/dev/null 2>&1; then
+	if ! (cd "$root" && patch -p1 -F 3 --forward --dry-run < "$patch_file" >/dev/null 2>&1); then
 		features_die "$label: patch does not apply"
 	fi
-	git -C "$root" apply "$patch_file"
+	(cd "$root" && patch -p1 -F 3 --forward < "$patch_file" >/dev/null)
 	echo "$label: applied"
 }
 
