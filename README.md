@@ -167,8 +167,12 @@ set without changing the default.
 The built-in KernelSU family is selectable with `MANAGER=official|bakasu|sukisu|finasu`; `official`
 is the default. `BAKASU_COMMIT`, `SUKISU_COMMIT` and `FINASU_COMMIT` override the commits in
 `locks/managers.lock`. `MANAGER_APK` bundles a local APK, while `MANAGER_APK_URL` downloads one.
-For non-official managers, `MANAGER_SIG_SIZE`/`MANAGER_SIG_HASH` and the optional second-signature
-pair are passed to Kbuild. Re-signing an APK and deriving those values remains the caller's job.
+`scripts/prepare_manager_apk.sh` resolves the APK from the matching Manager CI or official release.
+`MANAGER_FETCH=local|none|ci` selects the source. For BakaSU and FinaSU,
+`MANAGER_VERSION_OVERRIDE` rewrites versionName and re-signs with `MANAGER_KEYSTORE`,
+`MANAGER_KEYSTORE_PASS`, `MANAGER_KEY_ALIAS` and `MANAGER_KEY_PASS`. The resulting signature is
+passed to Kbuild as `MANAGER_SIG_SIZE`/`MANAGER_SIG_HASH`; an optional second-signature pair is
+also forwarded. `KSU_FULL_NAME_FORMAT` can separately control the kernel-side version string.
 
 On the LvdaoST build host, `bash scripts/build_local.sh` runs the same build stages as CI and writes
 the result under `/mnt/e/oneplus13-build/out/staging/`. The staging directory contains the AnyKernel3

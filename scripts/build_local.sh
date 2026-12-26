@@ -68,6 +68,12 @@ run_optional() {
 
 run_required fetch scripts/fetch.sh
 run_required manager scripts/fetch_manager.sh "$MANAGER"
+run_required apk scripts/prepare_manager_apk.sh
+if [ -f out/manager-apk.env ]; then
+	set -a
+	. out/manager-apk.env
+	set +a
+fi
 run_required gki scripts/build_gki.sh
 run_optional soc scripts/build_soc.sh
 run_optional tp scripts/build_tp.sh

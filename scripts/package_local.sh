@@ -3,6 +3,11 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
+if [ -f out/manager-apk.env ]; then
+	set -a
+	. out/manager-apk.env
+	set +a
+fi
 
 PROFILE=${1:-upstream}
 STAMP=${2:-$(date +%Y%m%d-%H%M)}

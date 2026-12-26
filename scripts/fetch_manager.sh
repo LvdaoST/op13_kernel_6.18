@@ -29,6 +29,7 @@ fi
 rm -rf "$path"
 git clone -q --no-checkout "$url" "$path"
 git -C "$path" fetch -q --tags origin
+git -C "$path" fetch -q --filter=blob:none origin "$rev" 2>/dev/null || true
 git -C "$path" -c advice.detachedHead=false checkout -q "$rev"
 [ "$(git -C "$path" rev-parse HEAD)" = "$rev" ] \
 	|| { echo "fetch_manager: got $(git -C "$path" rev-parse HEAD), not $rev" >&2; exit 1; }
