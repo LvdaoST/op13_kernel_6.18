@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+FEATURE_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ROOT=${ROOT:-$FEATURE_ROOT}
+
 FEAT_BBG=${FEAT_BBG:-0}
 FEAT_REKERNEL=${FEAT_REKERNEL:-0}
 FEAT_SUSFS=${FEAT_SUSFS:-0}
