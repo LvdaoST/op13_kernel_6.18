@@ -86,7 +86,7 @@ done
 git archive --format=tar HEAD | zstd -T0 -3 -q -o "$PKG/source/build-repo.tar.zst"
 
 dirs=()
-for d in src ref_8550 vendor out/vendor/op13/tree out/vendor/op15/tree \
+for d in src ref_8550 vendor .features .patches out/vendor/op13/tree out/vendor/op15/tree \
 	out/display out/walt out/oplus out/extra; do
 	[ -e "$d" ] && dirs+=("$d")
 done
