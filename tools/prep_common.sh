@@ -1069,10 +1069,12 @@ case "$MANAGER" in
 	*) echo "KernelSU: unknown manager: $MANAGER"; exit 1 ;;
 esac
 KSU_SRC=$ROOT/src/$KSU_ROOT/kernel
-[ -f "$KSU_SRC/Kbuild" ] || { echo "KernelSU: $KSU_SRC missing (scripts/fetch_manager.sh)"; exit 1; }
+[ -f "$KSU_SRC/Kbuild" ] || [ -f "$KSU_SRC/Makefile" ] \
+	|| { echo "KernelSU: $KSU_SRC missing (scripts/fetch_manager.sh)"; exit 1; }
 rm -rf "$C/drivers/kernelsu"
 ln -s "../../$KSU_ROOT/kernel" "$C/drivers/kernelsu"
-[ -f "$C/drivers/kernelsu/Kbuild" ] || { echo "KernelSU: drivers/kernelsu link broken"; exit 1; }
+[ -f "$C/drivers/kernelsu/Kbuild" ] || [ -f "$C/drivers/kernelsu/Makefile" ] \
+	|| { echo "KernelSU: drivers/kernelsu link broken"; exit 1; }
 grep -q 'kernelsu/' "$C/drivers/Makefile" || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> "$C/drivers/Makefile"
 grep -q 'source "drivers/kernelsu/Kconfig"' "$C/drivers/Kconfig" \
 	|| sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"' "$C/drivers/Kconfig"
@@ -1152,13 +1154,23 @@ echo "fgetpriority: $(git -C "$ROOT/src/fgetpriority" rev-parse --short HEAD) as
 # (OnePlus' sched_assist, written for 6.6) no longer hand a sched_ext task to the fair class, nor
 # retry for ever while sched_ext tasks are queued. Both only matter once a sched_ext scheduler is
 # loaded. Applied once (a patch that applies in reverse is in)
-for p in "$ROOT"/src/hmbird/patches/hmbird-ii/*.patch; do
-	[ -f "$p" ] || { echo "HMBird: no patches in src/hmbird (scripts/fetch.sh)"; exit 1; }
-	git -C "$C" apply --reverse --check "$p" 2> /dev/null && continue
-	git -C "$C" apply --check "$p" || { echo "HMBird: $(basename "$p") does not apply"; exit 1; }
-	git -C "$C" apply "$p"
-	echo "HMBird: $(basename "$p")"
-done
+if [ "${FEAT_SCHED_HMBIRD:-1}" = 1 ]; then
+	for p in "$ROOT"/src/hmbird/patches/hmbird-ii/*.patch; do
+		[ -f "$p" ] || { echo "HMBird: no patches in src/hmbird (scripts/fetch.sh)"; exit 1; }
+		git -C "$C" apply --reverse --check "$p" 2> /dev/null && continue
+		git -C "$C" apply --check "$p" || { echo "HMBird: $(basename "$p") does not apply"; exit 1; }
+		git -C "$C" apply "$p"
+		echo "HMBird: $(basename "$p")"
+	done
+else
+	echo "HMBird II: disabled (FEAT_SCHED_HMBIRD=0)"
+	for p in "$ROOT"/src/hmbird/patches/hmbird-ii/*.patch; do
+		[ -f "$p" ] || continue
+		if git -C "$C" apply --reverse --check "$p" 2> /dev/null; then
+			git -C "$C" apply --reverse "$p"
+		fi
+	done
+fi
 
 # the performance tuning (above)
 [ "$PERF" = 1 ] && python3 -I "$ROOT/tools/perf_tune.py" "$C" "$ROOT/perf"

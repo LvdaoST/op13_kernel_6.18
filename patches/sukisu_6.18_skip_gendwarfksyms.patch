@@ -1,0 +1,10 @@
+diff --git a/kernel/Makefile b/kernel/Makefile
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -3,2 +3,6 @@
++# 6.18 uses GENDWARFKSYMS; the unity build keeps -g0 for BTF compatibility,
++# so skip DWARF-based symbol versioning for this object only.
++skip_gendwarfksyms := 1
++
+ obj-$(CONFIG_KSU) := kernelsu.o
+ kernelsu-y := ksu.o

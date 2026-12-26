@@ -11,9 +11,19 @@ if [ "$MANAGER" != official ]; then
 	[ -n "${MANAGER_SIG_SIZE2:-}" ] && KMAKE+=(KSU_EXPECTED_SIZE2="$MANAGER_SIG_SIZE2")
 	[ -n "${MANAGER_SIG_HASH2:-}" ] && KMAKE+=(KSU_EXPECTED_HASH2="$MANAGER_SIG_HASH2")
 fi
+[ "$MANAGER" = finasu ] && KMAKE+=(KSU_REQUIRE_PREINIT=1)
+[ -n "${KSU_VERSION_FULL:-}" ] && KMAKE+=(KSU_VERSION_FULL="$KSU_VERSION_FULL")
+[ -n "${KSU_VERSION_OVERRIDE:-}" ] && KMAKE+=(KSU_VERSION="$KSU_VERSION_OVERRIDE")
+prep_sig=$(
+	printf 'manager=%s perf=%s logger=%s memcomp=%s hmbird=%s kpm=%s bbg=%s susfs=%s rekernel=%s unicode=%s ccm=%s netfilter=%s droid=%s\n' \
+		"$MANAGER" "${OP13_PERF:-1}" "${OP13_LOGGER:-0}" "${OP13_MEMCOMP:-0}" \
+		"${FEAT_SCHED_HMBIRD:-1}" "${KPM_MODE:-N/A}" "${FEAT_BBG:-0}" "${FEAT_SUSFS:-0}" \
+		"${FEAT_REKERNEL:-0}" "${FEAT_UNICODE_BYPASS:-0}" "${FEAT_CCM:-1}" \
+		"${FEAT_NETFILTER:-1}" "${FEAT_DROID_SPACES:-1}" | sha256sum | cut -d' ' -f1
+)
 STAMP=$ROOT/out/.ksu-manager
 PREPARED=0
-if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$MANAGER" ] \
+if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$prep_sig" ] \
 	&& [ -e "$C/fs/nomount" ] && [ -L "$C/drivers/kernelsu" ]; then
 	PREPARED=1
 fi
@@ -27,7 +37,7 @@ fi
 if [ "$PREPARED" = 0 ]; then
 	bash "$ROOT/tools/prep_common.sh"
 	mkdir -p "$ROOT/out"
-	printf '%s\n' "$MANAGER" > "$STAMP"
+	printf '%s\n' "$prep_sig" > "$STAMP"
 fi
 . "$ROOT/scripts/features_618.sh"
 features_status

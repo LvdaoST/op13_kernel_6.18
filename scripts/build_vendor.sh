@@ -682,11 +682,15 @@ done
 
 # HMBird II's oplus_bsp_sched_ext (scripts/build_walt.sh hmbird), with WALT: it links against
 # oplus_locking_strategy (g_opt_enable), which the OnePlus 13's tree builds only in the second chances
-if [ -f "$ROOT/out/waltmods/sched-walt.ko" ]; then
+if [ "${FEAT_SCHED_HMBIRD:-1}" = 1 ] && [ -f "$ROOT/out/waltmods/sched-walt.ko" ]; then
 	set +e
 	bash "$ROOT/scripts/build_walt.sh" hmbird > "$LOG/hmbird.txt" 2>&1
 	set -e
 	grep -E '^build_walt: |: (fatal )?error: |^ERROR: modpost' "$LOG/hmbird.txt" | tee -a "$LOG/summary.txt" || true
+else
+	echo "HMBird II: disabled (FEAT_SCHED_HMBIRD=0)" | tee -a "$LOG/summary.txt"
+	rm -f "$ROOT/out/waltmods/oplus_bsp_sched_ext.ko"
+	sed -i '/^oplus_bsp_sched_ext$/d' "$ROOT/out/waltmods.list" 2>/dev/null || true
 fi
 
 n=$(still_wanted "$LOG/failed.txt")
