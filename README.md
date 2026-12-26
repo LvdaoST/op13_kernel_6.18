@@ -172,7 +172,7 @@ is the default. `BAKASU_COMMIT`, `SUKISU_COMMIT` and `FINASU_COMMIT` override th
 `MANAGER_VERSION_OVERRIDE` rewrites versionName and re-signs with `MANAGER_KEYSTORE`,
 `MANAGER_KEYSTORE_PASS`, `MANAGER_KEY_ALIAS` and `MANAGER_KEY_PASS`. The resulting signature is
 passed to Kbuild as `MANAGER_SIG_SIZE`/`MANAGER_SIG_HASH`; an optional second-signature pair is
-also forwarded. `KSU_FULL_NAME_FORMAT` can separately control the kernel-side version string.
+also forwarded. `KSU_FULL_NAME_FORMAT`, `KSU_VERSION_FULL` and `KSU_VERSION_OVERRIDE` are forwarded to Kbuild to control the kernel-side version string; `GITHUB_TOKEN_FILE` supplies a GitHub API token for APK lookups. SukiSU's source commit and its rolling manager-ci APK commit are recorded separately (`manager_apk_commit` in the manifest).
 
 On the LvdaoST build host, `bash scripts/build_local.sh` runs the same build stages as CI and writes
 the result under `/mnt/e/oneplus13-build/out/staging/`. The staging directory contains the AnyKernel3
