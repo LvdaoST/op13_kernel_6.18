@@ -51,12 +51,24 @@ for c in $GKI_MODS; do args="$args -m $c"; done
 FEAT_NETFILTER=${FEAT_NETFILTER:-1}
 NF_SW=""
 [ "$FEAT_NETFILTER" = "1" ] && NF_SW="IP_NF_TARGET_TTL IP6_NF_TARGET_HL NETFILTER_XT_MATCH_ADDRTYPE IP6_NF_NAT IP6_NF_TARGET_MASQUERADE IP_SET IP_SET_HASH_IP IP_SET_HASH_NET IP_SET_HASH_IPPORT IP_SET_HASH_NETPORT IP_SET_LIST_SET NETFILTER_XT_SET"
+KSU_MANAGER=${MANAGER:-${OP13_MANAGER:-official}}
+KSU_SW=
+case "$KSU_MANAGER" in
+	official) ;;
+	bakasu) KSU_SW="-e KSU_TRACEPOINT_HOOK -d KSU_MANUAL_HOOK -e KSU_MULTI_MANAGER_SUPPORT" ;;
+	sukisu) KSU_SW="-d KPM" ;;
+	finasu) KSU_SW="-e KSU_HOOK_TRACEPOINT -d KSU_HOOK_SUSFS_INLINE" ;;
+	*) echo "config_gki: unknown manager: $KSU_MANAGER"; exit 1 ;;
+esac
 $C/scripts/config --file "$O/.config" $args -d STATIC_USERMODEHELPER \
 	-e DEBUG_INFO_BTF -e MODULE_ALLOW_BTF_MISMATCH -e MEMCG_V1 \
 	-e RUST -e GENDWARFKSYMS -d MODULE_SIG_SHA1 -e MODULE_SIG_SHA256 --set-val LOG_BUF_SHIFT 18 \
 	-d HWMON -d CORESIGHT -e PID_IN_CONTEXTIDR -e CMDLINE_EXTEND -e KSU -e NOMOUNT -e FGETPRIORITY -e TMPFS_XATTR -e TMPFS_POSIX_ACL \
-	$(printf -- '-e %s ' $NF_SW) \
+	$(printf -- '-e %s ' $NF_SW) $KSU_SW \
 	--set-str LOCALVERSION "$KNAME" -d LOCALVERSION_AUTO
+if [ -n "${KSU_FULL_NAME_FORMAT:-}" ]; then
+	$C/scripts/config --file "$O/.config" --set-str KSU_FULL_NAME_FORMAT "$KSU_FULL_NAME_FORMAT"
+fi
 # The performance tuning's configuration (perf/gki.conf, OP13_PERF=1, the default)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PERF=${OP13_PERF:-1}

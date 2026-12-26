@@ -1060,19 +1060,24 @@ if ! grep -q 'COMMAND_LINE_SIZE	4096' $CL; then
 	echo "command line size 4096"
 fi
 
-# KernelSU built in: the official one (tiann/KernelSU, src/KernelSU-LKM, scripts/fetch.sh: main's latest)
-# as drivers/kernelsu, the way its kernel/setup.sh adds it (a link, a Makefile line, its Kconfig in the
-# drivers menu); the link keeps KernelSU's own git tree, from which its Kbuild makes the version.
-# CONFIG_KSU: tools/config_gki.sh (walunt236/op13_kernel_6.18, opt/apply_inject.py)
-KSU_SRC=$ROOT/src/KernelSU-LKM/kernel
-[ -f "$KSU_SRC/Kbuild" ] || { echo "KernelSU: $KSU_SRC missing (scripts/fetch.sh)"; exit 1; }
-ln -sfn ../../KernelSU-LKM/kernel "$C/drivers/kernelsu"
+# KernelSU family built in as drivers/kernelsu. Each manager uses its own source tree and keeps its
+# git history because the Kbuild files derive the driver version from it.
+MANAGER=${MANAGER:-${OP13_MANAGER:-official}}
+case "$MANAGER" in
+	official) KSU_ROOT=KernelSU-LKM ;;
+	bakasu|sukisu|finasu) KSU_ROOT=manager-$MANAGER ;;
+	*) echo "KernelSU: unknown manager: $MANAGER"; exit 1 ;;
+esac
+KSU_SRC=$ROOT/src/$KSU_ROOT/kernel
+[ -f "$KSU_SRC/Kbuild" ] || { echo "KernelSU: $KSU_SRC missing (scripts/fetch_manager.sh)"; exit 1; }
+rm -rf "$C/drivers/kernelsu"
+ln -s "../../$KSU_ROOT/kernel" "$C/drivers/kernelsu"
 [ -f "$C/drivers/kernelsu/Kbuild" ] || { echo "KernelSU: drivers/kernelsu link broken"; exit 1; }
 grep -q 'kernelsu/' "$C/drivers/Makefile" || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> "$C/drivers/Makefile"
 grep -q 'source "drivers/kernelsu/Kconfig"' "$C/drivers/Kconfig" \
 	|| sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"' "$C/drivers/Kconfig"
 [ "$(grep -c 'source "drivers/kernelsu/Kconfig"' "$C/drivers/Kconfig")" = 1 ] || { echo "KernelSU: Kconfig edit failed"; exit 1; }
-echo "KernelSU: $(git -C "$ROOT/src/KernelSU-LKM" describe --tags) ($(git -C "$ROOT/src/KernelSU-LKM" rev-parse --short HEAD)) built in as drivers/kernelsu"
+echo "KernelSU: $MANAGER $(git -C "$ROOT/src/$KSU_ROOT" describe --tags --always 2>/dev/null || true) ($(git -C "$ROOT/src/$KSU_ROOT" rev-parse --short HEAD)) built in as drivers/kernelsu"
 
 # f2fs: the tracepoints the OnePlus 13's io_metrics (oplus_bsp_storage_io_metrics) probes, exported --
 # ACK 6.18 exports none, its build failed at modpost and the OnePlus 15's copy, without the f2fs

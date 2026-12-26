@@ -17,6 +17,8 @@ export KPM_MODE=${KPM_MODE:-N/A}
 export KPN_TOOLS_DIR=${KPN_TOOLS_DIR:-}
 
 PROFILE=${OP13_PROFILE:-upstream}
+MANAGER=${MANAGER:-${OP13_MANAGER:-official}}
+export MANAGER
 STAMP=${OP13_BUILD_STAMP:-$(date +%Y%m%d-%H%M)}
 STATUS=$ROOT/out/local-stage-status.tsv
 
@@ -41,6 +43,7 @@ run_optional() {
 }
 
 run_required fetch scripts/fetch.sh
+run_required manager scripts/fetch_manager.sh "$MANAGER"
 run_required gki scripts/build_gki.sh
 run_optional soc scripts/build_soc.sh
 run_optional tp scripts/build_tp.sh

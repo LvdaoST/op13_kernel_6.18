@@ -164,6 +164,12 @@ bash scripts/build_ak3.sh     # the AnyKernel3 zip, from boot-full.img
 is the candidate replacement for `locks/current.lock`; use `--lock FILE` to build another locked input
 set without changing the default.
 
+The built-in KernelSU family is selectable with `MANAGER=official|bakasu|sukisu|finasu`; `official`
+is the default. `BAKASU_COMMIT`, `SUKISU_COMMIT` and `FINASU_COMMIT` override the commits in
+`locks/managers.lock`. `MANAGER_APK` bundles a local APK, while `MANAGER_APK_URL` downloads one.
+For non-official managers, `MANAGER_SIG_SIZE`/`MANAGER_SIG_HASH` and the optional second-signature
+pair are passed to Kbuild. Re-signing an APK and deriving those values remains the caller's job.
+
 On the LvdaoST build host, `bash scripts/build_local.sh` runs the same build stages as CI and writes
 the result under `/mnt/e/oneplus13-build/out/staging/`. The staging directory contains the AnyKernel3
 zip, logs, toolchain record, the actual patched source tree archive, and the build-repository archive.

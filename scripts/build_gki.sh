@@ -3,7 +3,32 @@
 # the in-tree modules installed (stripped) under out/gki-staging.
 set -e
 . "$(dirname "$0")/env.sh"
-bash "$ROOT/tools/prep_common.sh"
+MANAGER=${MANAGER:-${OP13_MANAGER:-official}}
+export MANAGER
+if [ "$MANAGER" != official ]; then
+	[ -n "${MANAGER_SIG_SIZE:-}" ] && KMAKE+=(KSU_EXPECTED_SIZE="$MANAGER_SIG_SIZE")
+	[ -n "${MANAGER_SIG_HASH:-}" ] && KMAKE+=(KSU_EXPECTED_HASH="$MANAGER_SIG_HASH")
+	[ -n "${MANAGER_SIG_SIZE2:-}" ] && KMAKE+=(KSU_EXPECTED_SIZE2="$MANAGER_SIG_SIZE2")
+	[ -n "${MANAGER_SIG_HASH2:-}" ] && KMAKE+=(KSU_EXPECTED_HASH2="$MANAGER_SIG_HASH2")
+fi
+STAMP=$ROOT/out/.ksu-manager
+PREPARED=0
+if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$MANAGER" ] \
+	&& [ -e "$C/fs/nomount" ] && [ -L "$C/drivers/kernelsu" ]; then
+	PREPARED=1
+fi
+if [ "$PREPARED" = 0 ] && [ -f "$STAMP" ]; then
+	common_rev=$(awk -F '\t' '$1 == "src/common" { print $3 }' "$ROOT/src/pins.lock")
+	[ -n "$common_rev" ] || { echo "build_gki: src/common missing from src/pins.lock"; exit 1; }
+	git -C "$C" reset --hard "$common_rev" >/dev/null
+	git -C "$C" clean -fd >/dev/null
+	rm -rf "$ROOT/out/gki/drivers/kernelsu"
+fi
+if [ "$PREPARED" = 0 ]; then
+	bash "$ROOT/tools/prep_common.sh"
+	mkdir -p "$ROOT/out"
+	printf '%s\n' "$MANAGER" > "$STAMP"
+fi
 . "$ROOT/scripts/features_618.sh"
 features_status
 features_prepare "$C"

@@ -6,6 +6,7 @@ cd "$ROOT"
 
 PROFILE=${1:-upstream}
 STAMP=${2:-$(date +%Y%m%d-%H%M)}
+MANAGER=${MANAGER:-${OP13_MANAGER:-official}}
 OUT_BASE=${OP13_OUTPUT_DIR:-/mnt/e/oneplus13-build/out}
 COMMIT=$(git rev-parse --short=12 HEAD)
 PKG="$OUT_BASE/staging/${STAMP}-6.18-${PROFILE}-${COMMIT}"
@@ -25,6 +26,7 @@ cp -f out/gki/.config "$PKG/other/config"
 cp -f out/gki/Module.symvers "$PKG/other/Module.symvers"
 cp -f src/pins.lock "$PKG/other/pins.lock"
 cp -f locks/current.lock "$PKG/other/current.lock"
+cp -f locks/managers.lock "$PKG/other/managers.lock"
 cp -f out/local-stage-status.tsv "$PKG/logs/" 2>/dev/null || true
 {
 	printf 'FEAT_ZRAM_LZ4KD=%s\n' "${FEAT_ZRAM_LZ4KD:-0}"
@@ -54,6 +56,15 @@ if [ "${FEAT_ZRAM_LZ4KD:-0}" = 1 ] || [ "${FEAT_ZRAM_LZ4K:-0}" = 1 ] || [ "${FEA
 		echo "package_local: zram module tool not found: $ZRAM_MODULE_TOOL" >&2
 		exit 1
 	fi
+fi
+
+APK_NAME=
+if [ -n "${MANAGER_APK:-}" ] && [ -f "$MANAGER_APK" ]; then
+	APK_NAME=$(basename "$MANAGER_APK")
+	cp -f "$MANAGER_APK" "$PKG/$APK_NAME"
+elif [ -n "${MANAGER_APK_URL:-}" ]; then
+	APK_NAME=Manager-${MANAGER}.apk
+	curl -fsSL --retry 3 "$MANAGER_APK_URL" -o "$PKG/$APK_NAME"
 fi
 
 for f in out/*.log out/*.txt; do
@@ -88,6 +99,12 @@ tar --exclude='.git' --exclude='*.o' --exclude='*.ko' --exclude='*.a' \
 {
 	printf 'repository_commit=%s\n' "$(git rev-parse HEAD)"
 	printf 'profile=%s\n' "$PROFILE"
+	printf 'manager=%s\n' "$MANAGER"
+	printf 'manager_commit=%s\n' "$(awk -F '\t' -v id="$MANAGER" '$1 == id { print $3 }' locks/managers.lock)"
+	printf 'manager_apk=%s\n' "${APK_NAME:-not_bundled}"
+	printf 'manager_signature_size=%s\n' "${MANAGER_SIG_SIZE:-}"
+	printf 'manager_signature_hash=%s\n' "${MANAGER_SIG_HASH:-}"
+	printf 'manager_version_override=%s\n' "${MANAGER_VERSION_OVERRIDE:-}"
 	printf 'build_stamp=%s\n' "$STAMP"
 	printf 'kernel_release=%s\n' "$(cat out/gki/include/config/kernel.release)"
 	printf 'pins_lock_sha256=%s\n' "$(sha256sum src/pins.lock | cut -d' ' -f1)"
