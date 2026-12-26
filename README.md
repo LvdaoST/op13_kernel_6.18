@@ -164,6 +164,10 @@ bash scripts/build_ak3.sh     # the AnyKernel3 zip, from boot-full.img
 is the candidate replacement for `locks/current.lock`; use `--lock FILE` to build another locked input
 set without changing the default.
 
+On the LvdaoST build host, `bash scripts/build_local.sh` runs the same build stages as CI and writes
+the result under `/mnt/e/oneplus13-build/out/staging/`. The staging directory contains the AnyKernel3
+zip, logs, toolchain record, the actual patched source tree archive, and the build-repository archive.
+
 From test-98 on, a CI run's artifacts hold the AnyKernel3 zip, the drivers and the build logs, but no boot images; `boot-full.img` is only a step on the way to the zip.
 
 ## Tools

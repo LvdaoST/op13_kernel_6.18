@@ -1,0 +1,48 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+
+export PATH=/root/host-tools/bin:/usr/lib/llvm-22/bin:$PATH
+export LIBCLANG_PATH=${LIBCLANG_PATH:-/usr/lib/llvm-22/lib}
+export CCACHE_DIR=${CCACHE_DIR:-$ROOT/.ccache}
+export JOBS=${JOBS:-8}
+
+PROFILE=${OP13_PROFILE:-upstream}
+STAMP=${OP13_BUILD_STAMP:-$(date +%Y%m%d-%H%M)}
+STATUS=$ROOT/out/local-stage-status.tsv
+
+mkdir -p "$ROOT/out"
+: > "$STATUS"
+
+run_required() {
+	local name=$1
+	shift
+	echo "===== $name ====="
+	bash "$@"
+	printf '%s\trequired\t0\n' "$name" >> "$STATUS"
+}
+
+run_optional() {
+	local name=$1
+	shift
+	echo "===== $name ====="
+	local rc=0
+	bash "$@" || rc=$?
+	printf '%s\toptional\t%s\n' "$name" "$rc" >> "$STATUS"
+}
+
+run_required fetch scripts/fetch.sh
+run_required gki scripts/build_gki.sh
+run_optional soc scripts/build_soc.sh
+run_optional tp scripts/build_tp.sh
+run_optional oplus scripts/build_oplus.sh
+run_optional extra scripts/build_extra.sh
+run_optional vendor scripts/build_vendor.sh
+run_optional display scripts/build_display.sh
+run_required bootimg scripts/build_bootimg.sh
+run_required ak3 scripts/build_ak3.sh
+run_required test-stocklike scripts/test_ak3.sh out/boot/AnyKernel3-op13.zip
+run_required test-bootfull scripts/test_ak3.sh out/boot/AnyKernel3-op13.zip out/boot/boot-full.img
+bash scripts/package_local.sh "$PROFILE" "$STAMP"
