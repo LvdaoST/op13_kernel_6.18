@@ -17,7 +17,7 @@ if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$MANAGER" ] \
 	&& [ -e "$C/fs/nomount" ] && [ -L "$C/drivers/kernelsu" ]; then
 	PREPARED=1
 fi
-if [ "$PREPARED" = 0 ] && [ -f "$STAMP" ]; then
+if [ "$PREPARED" = 0 ]; then
 	common_rev=$(awk -F '\t' '$1 == "src/common" { print $3 }' "$ROOT/src/pins.lock")
 	[ -n "$common_rev" ] || { echo "build_gki: src/common missing from src/pins.lock"; exit 1; }
 	git -C "$C" reset --hard "$common_rev" >/dev/null

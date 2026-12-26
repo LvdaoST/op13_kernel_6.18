@@ -27,7 +27,7 @@ features_status() {
 	echo "  FEAT_NETFILTER=1       supported (config_gki NF_SW)"
 	echo "  FEAT_CCM=1             supported with OP13_PERF=1 (BBRv3)"
 	echo "  FEAT_SUSFS=1           unavailable: 6.12 patch needs 6.18 port"
-	echo "  KPM_MODE!=N/A          unavailable: binary patch not ported"
+	echo "  KPM_MODE=KPN|KPM       supported by memory_features.sh"
 }
 
 features_die() {
@@ -127,9 +127,6 @@ features_prepare() {
 	local src=$1
 	[ -d "$src" ] || features_die "kernel source missing: $src"
 
-	if [ "$KPM_MODE" != "N/A" ] && [ -n "$KPM_MODE" ]; then
-		features_die "KPM_MODE=$KPM_MODE is not ported to 6.18 yet"
-	fi
 	if [ "$FEAT_SUSFS" = "1" ]; then
 		features_die "FEAT_SUSFS is not ported to 6.18 yet"
 	fi
