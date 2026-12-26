@@ -652,7 +652,7 @@ $(ls "$ROOT"/out/tp-log/*.symvers 2>/dev/null | tr '\n' ' ') $WSYMS"
 		kc=
 		case " $WALT_USERS " in *" $k "*) [ -n "$WSYMS" ] && kc="-DCONFIG_SCHED_WALT_MODULE=1" ;; esac
 		set +e
-		"${KMAKE[@]}" M="$S" MO="$MO" -j"$J" modules KBUILD_EXTRA_SYMBOLS="$LSYMS" ${kc:+KCFLAGS="$kc"} >> "$LOG/soc-late-$k.log" 2>&1
+			"${KMAKE[@]}" M="$S" MO="$MO" -j"${OP13_LATE_JOBS:-1}" modules KBUILD_EXTRA_SYMBOLS="$LSYMS" ${kc:+KCFLAGS="$kc"} >> "$LOG/soc-late-$k.log" 2>&1
 		set -e
 		ko=$(find "$MO" -name "$(basename "$m").ko" | head -1)
 		if [ -n "$ko" ]; then
