@@ -136,6 +136,9 @@ features_prepare() {
 	fi
 	if [ "$FEAT_UNICODE_BYPASS" = "1" ]; then
 		feature_patch "$src" "$ROOT/patches/unicode_6.1+.patch" "Unicode bypass"
+	elif (cd "$src" && patch -p1 -F 3 --forward --dry-run --reverse < "$ROOT/patches/unicode_6.1+.patch" >/dev/null 2>&1); then
+		(cd "$src" && patch -p1 -F 3 --reverse < "$ROOT/patches/unicode_6.1+.patch" >/dev/null)
+		echo "Unicode bypass: reverted"
 	fi
 	if [ "$FEAT_REKERNEL" = "1" ]; then
 		feature_rekernel "$src"
