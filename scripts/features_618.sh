@@ -18,6 +18,18 @@ REKERNEL_COMMIT=${REKERNEL_COMMIT:-}
 BBG_REPO=${BBG_REPO:-https://github.com/vc-teahouse/Baseband-guard.git}
 BBG_COMMIT=${BBG_COMMIT:-48d9fdea643bcb41d204541400e9d8656b97a54f}
 
+features_status() {
+	echo "6.18 feature support:"
+	echo "  FEAT_UNICODE_BYPASS=1  supported (6.1+ patch, 6.18 fuzz)"
+	echo "  FEAT_REKERNEL=1        supported (ReKernel-X LKM-Source built-in)"
+	echo "  FEAT_BBG=1             supported (Baseband-guard LSM)"
+	echo "  FEAT_DROID_SPACES=1    supported (NTSYNC is in Linux 6.18)"
+	echo "  FEAT_NETFILTER=1       supported (config_gki NF_SW)"
+	echo "  FEAT_CCM=1             supported with OP13_PERF=1 (BBRv3)"
+	echo "  FEAT_SUSFS=1           unavailable: 6.12 patch needs 6.18 port"
+	echo "  KPM_MODE!=N/A          unavailable: binary patch not ported"
+}
+
 features_die() {
 	echo "features_618: $*" >&2
 	exit 1
