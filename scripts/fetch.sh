@@ -4,9 +4,20 @@ set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
-# Every input follows its latest commit, resolved when the build starts (resolve below; the commits a
-# build used are in src/pins.lock, which the workflow keeps with the logs). Ported from
-# walunt236/op13_kernel_6.18 (opt/pins.py, opt/pins.conf). How each one follows:
+REFRESH_PINS=0
+LOCK_IN=${OP13_PINS_FILE:-$ROOT/locks/current.lock}
+case ${1:-} in
+	"") ;;
+	--refresh-pins) REFRESH_PINS=1 ;;
+	--lock)
+		[ $# -ge 2 ] || { echo "fetch: --lock needs a file" >&2; exit 2; }
+		LOCK_IN=$2
+		;;
+	*) echo "fetch: unknown argument: $1" >&2; exit 2 ;;
+esac
+
+# A normal build consumes LOCK_IN. --refresh-pins resolves moving inputs again and writes the commits
+# into src/pins.lock, which can then be promoted to locks/current.lock. How each moving input resolves:
 #   commit:<id>          that commit, pinned: the kernel itself (every upstream merge brings hundreds
 #                        of changes; it moves only when its pin does)
 #   branch:<name>        the branch's latest commit
@@ -45,7 +56,37 @@ INPUTS=(
 )
 TOUCH_FALLBACK=f76c4b66c30efea9b43a604143bbbec6b75089c4
 LOCK=$ROOT/src/pins.lock
-mkdir -p src && : > "$LOCK"
+LOCK_USED=$ROOT/src/pins.used
+mkdir -p src
+: > "$LOCK"
+: > "$LOCK_USED"
+
+locked_sha() {
+	awk -F '\t' -v path="$1" '
+		$1 == path {
+			if (seen++) {
+				print "fetch: duplicate path in lock: " path > "/dev/stderr"
+				exit 2
+			}
+			if ($3 !~ /^[0-9a-f]{40}$/) {
+				print "fetch: invalid commit in lock for " path > "/dev/stderr"
+				exit 2
+			}
+			sha = $3
+		}
+		END {
+			if (!seen) {
+				print "fetch: path missing from lock: " path > "/dev/stderr"
+				exit 2
+			}
+			print sha
+		}
+	' "$LOCK_IN"
+}
+
+if [ "$REFRESH_PINS" = 0 ]; then
+	[ -f "$LOCK_IN" ] || { echo "fetch: lock not found: $LOCK_IN" >&2; exit 1; }
+fi
 
 # resolve <url> <how> [mirror]: the commit to fetch (empty when nothing answers)
 resolve() {
@@ -116,13 +157,18 @@ fetch() {
 # answers (touch-drivers: its last known release commit then)
 pin() {
 	local sha
-	sha=$(resolve "$2" "$3" "$4")
+	if [ "$REFRESH_PINS" = 0 ]; then
+		sha=$(locked_sha "$1")
+	else
+		sha=$(resolve "$2" "$3" "$4")
+	fi
 	if [ -z "$sha" ] && [ "$1" = src/touch-drivers ]; then
 		sha=$TOUCH_FALLBACK
 		echo "fetch: $1: no tag resolved, its last known release ($sha)" >&2
 	fi
 	[ -n "$sha" ] || { echo "fetch: $1: $3 did not resolve ($2)" >&2; exit 1; }
 	printf '%s\t%s\t%s\n' "$1" "$3" "$sha" >> "$LOCK"
+	printf '%s\n' "$1" >> "$LOCK_USED"
 	echo "$sha"
 }
 
@@ -213,6 +259,18 @@ for item in "${INPUTS[@]}"; do
 	pids+=($!)
 done
 for p in "${pids[@]}" "$msm_pid" "$ksu_pid" "$nomount_pid"; do wait "$p"; done
+
+if [ "$REFRESH_PINS" = 0 ]; then
+	awk -F '\t' '{print $1}' "$LOCK_IN" | sort > "$LOCK.expected"
+	sort "$LOCK_USED" > "$LOCK.actual"
+	if ! cmp -s "$LOCK.expected" "$LOCK.actual"; then
+		echo "fetch: lock paths differ from this fetch script" >&2
+		diff -u "$LOCK.expected" "$LOCK.actual" >&2 || true
+		exit 1
+	fi
+	rm -f "$LOCK.expected" "$LOCK.actual"
+fi
+rm -f "$LOCK_USED"
 
 # the reference's 6.18 SoC integration (6.12 -> 6.18 fixes, plus kalama, which sun does not use)
 SOC=src/soc

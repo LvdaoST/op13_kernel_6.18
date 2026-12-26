@@ -147,7 +147,7 @@ Also from the fork: KernelSU built in and every source but the kernel itself at 
 Builds run in [GitHub Actions](https://github.com/palazik/op13_kernel_6.18/actions), started by hand (`gh workflow run build.yml --ref dev`); about 35 minutes with a warm cache. To build locally on an x86_64 or arm64 Linux host with LLVM 22:
 
 ```bash
-bash scripts/fetch.sh         # the kernel at its pinned commit, the other sources at their latest (src/pins.lock)
+bash scripts/fetch.sh         # every input at locks/current.lock; resolved commits go to src/pins.lock
 bash scripts/get_clang.sh     # optional on x86_64: Google's clang instead of the system's
 bash scripts/build_gki.sh     # kernel
 bash scripts/build_soc.sh     # SoC drivers
@@ -159,6 +159,10 @@ bash scripts/build_display.sh # the OnePlus 13's display driver
 bash scripts/build_bootimg.sh # driver layer and boot-full.img
 bash scripts/build_ak3.sh     # the AnyKernel3 zip, from boot-full.img
 ```
+
+`scripts/fetch.sh --refresh-pins` resolves moving branches and tags again instead. Its `src/pins.lock`
+is the candidate replacement for `locks/current.lock`; use `--lock FILE` to build another locked input
+set without changing the default.
 
 From test-98 on, a CI run's artifacts hold the AnyKernel3 zip, the drivers and the build logs, but no boot images; `boot-full.img` is only a step on the way to the zip.
 
